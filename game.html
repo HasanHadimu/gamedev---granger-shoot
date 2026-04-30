@@ -1,0 +1,705 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Granger - Death Sonata | Mobile Legends Bang Bang</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0a0a0a 0%, #1a0033 100%);
+            overflow: hidden;
+            position: fixed;
+            width: 100%;
+            height: 100%;
+            font-family: 'Arial', 'Poppins', sans-serif;
+        }
+
+        canvas {
+            display: block;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle at center, #1a2a3a 0%, #0a0f1a 100%);
+        }
+
+        .splash-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, #0a0a0a 0%, #050510 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            transition: opacity 0.8s ease;
+        }
+
+        .splash-logo {
+            width: 220px;
+            height: 220px;
+            background: linear-gradient(135deg, #ffd700, #ff6600, #ff3300);
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-bottom: 30px;
+            animation: pulse 1.5s infinite, float 2s ease-in-out infinite;
+            box-shadow: 0 0 60px rgba(255, 100, 0, 0.6);
+            position: relative;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); box-shadow: 0 0 60px rgba(255,100,0,0.6); }
+            50% { transform: scale(1.05); box-shadow: 0 0 90px rgba(255,100,0,0.9); }
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-15px); }
+        }
+
+        .splash-logo span { font-size: 90px; font-weight: bold; color: #fff; text-shadow: 3px 3px 0 #ff3300; }
+        .splash-title { font-size: 52px; font-weight: bold; background: linear-gradient(135deg, #ffd700, #ff6600); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .loading-bar { width: 350px; height: 5px; background: rgba(255,255,255,0.15); border-radius: 3px; margin-top: 50px; overflow: hidden; }
+        .loading-progress { width: 0%; height: 100%; background: linear-gradient(90deg, #ffd700, #ff6600); transition: width 0.3s ease; }
+
+        .menu-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, rgba(10,10,10,0.97), rgba(26,0,51,0.98));
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 900;
+        }
+
+        .menu-title { font-size: 68px; font-weight: bold; background: linear-gradient(135deg, #ffd700, #ff6600); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .menu-btn {
+            width: 280px;
+            padding: 18px 35px;
+            font-size: 22px;
+            font-weight: bold;
+            color: white;
+            background: linear-gradient(135deg, rgba(255,100,0,0.9), rgba(200,50,0,0.9));
+            border: 2px solid #ffd700;
+            border-radius: 60px;
+            cursor: pointer;
+            text-align: center;
+            margin: 10px;
+            transition: all 0.3s ease;
+        }
+        .menu-btn:hover { transform: scale(1.05); box-shadow: 0 0 30px rgba(255,100,0,0.6); }
+
+        .gameover-panel {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(ellipse at center, rgba(0,0,0,0.97), rgba(30,0,0,0.98));
+            backdrop-filter: blur(12px);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 800;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.5s ease;
+        }
+        .gameover-panel.active { opacity: 1; pointer-events: all; }
+        .gameover-title { font-size: 72px; font-weight: bold; color: #ff4444; }
+
+        .hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 100;
+            background: linear-gradient(180deg, rgba(0,0,0,0.6), transparent);
+        }
+        .health-bar { width: 220px; height: 14px; background: rgba(100,0,0,0.5); border-radius: 7px; overflow: hidden; }
+        .health-fill { width: 100%; height: 100%; background: linear-gradient(90deg, #ff4444, #ff8888); transition: width 0.3s ease; }
+        .score-display { background: rgba(0,0,0,0.6); padding: 10px 25px; border-radius: 50px; color: #ffd700; font-size: 26px; }
+
+        .skill-indicator {
+            position: fixed;
+            bottom: 30px;
+            right: 30px;
+            display: flex;
+            gap: 15px;
+            z-index: 100;
+        }
+        .skill-icon {
+            width: 60px;
+            height: 60px;
+            background: rgba(0,0,0,0.6);
+            border-radius: 50%;
+            border: 2px solid #ffd700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            cursor: pointer;
+            position: relative;
+        }
+        .skill-cooldown {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 0%;
+            background: rgba(0,0,0,0.7);
+            border-radius: 50%;
+        }
+
+        .combo-display {
+            position: fixed;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: linear-gradient(135deg, rgba(255,100,0,0.9), rgba(255,50,0,0.9));
+            padding: 8px 20px;
+            border-radius: 40px;
+            font-weight: bold;
+            color: white;
+            opacity: 0;
+            transition: opacity 0.2s;
+            white-space: nowrap;
+            z-index: 100;
+        }
+    </style>
+</head>
+<body>
+    <div class="splash-screen" id="splashScreen">
+        <div class="splash-logo"><span>⚡</span></div>
+        <div class="splash-title">GRANGER</div>
+        <div class="loading-bar"><div class="loading-progress" id="loadingProgress"></div></div>
+    </div>
+
+    <div class="menu-panel" id="menuPanel" style="display: none;">
+        <div class="menu-title">GRANGER</div>
+        <div class="menu-btn" id="startGameBtn">▶ START GAME</div>
+        <div class="menu-btn" id="howToPlayBtn">ℹ HOW TO PLAY</div>
+    </div>
+
+    <div class="gameover-panel" id="gameoverPanel">
+        <div class="gameover-title">GAME OVER</div>
+        <div class="final-score" style="font-size: 40px; color: #ffd700;">SCORE: <span id="finalScore">0</span></div>
+        <div class="menu-btn" id="restartBtn">▶ PLAY AGAIN</div>
+        <div class="menu-btn" id="menuBtn">MAIN MENU</div>
+    </div>
+
+    <div class="hud" id="hud" style="display: none;">
+        <div class="health-bar"><div class="health-fill" id="healthFill"></div></div>
+        <div class="score-display">SOULS: <span id="scoreValue">0</span></div>
+    </div>
+
+    <div class="combo-display" id="comboDisplay">⚡ COMBO x0</div>
+    <div class="skill-indicator">
+        <div class="skill-icon" id="skillUlt">💀</div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        // Load assets dari folder assets (yang sudah di-download)
+        const ASSETS_PATH = './assets/';
+        
+        let grangerImage = new Image();
+        let grangerRunImage = new Image();
+        let grangerUltImage = new Image();
+        let enemyImage = new Image();
+        let bulletImage = new Image();
+        let ultBulletImage = new Image();
+        let explosionImage = new Image();
+        
+        let imagesLoaded = false;
+        let loadCount = 0;
+        const totalImages = 7;
+        
+        function loadImage(src, imgObj) {
+            return new Promise((resolve, reject) => {
+                imgObj.onload = () => {
+                    loadCount++;
+                    updateProgress();
+                    resolve();
+                };
+                imgObj.onerror = () => {
+                    console.log(`Gagal load ${src}, menggunakan fallback`);
+                    loadCount++;
+                    updateProgress();
+                    resolve(); // tetap resolve agar tidak stuck
+                };
+                imgObj.src = src;
+            });
+        }
+        
+        function updateProgress() {
+            const percent = (loadCount / totalImages) * 100;
+            const progressEl = document.getElementById('loadingProgress');
+            if(progressEl) progressEl.style.width = percent + '%';
+            
+            if(loadCount >= totalImages) {
+                imagesLoaded = true;
+                setTimeout(() => {
+                    const splash = document.getElementById('splashScreen');
+                    splash.style.opacity = '0';
+                    setTimeout(() => {
+                        splash.style.display = 'none';
+                        document.getElementById('menuPanel').style.display = 'flex';
+                    }, 800);
+                }, 500);
+            }
+        }
+        
+        // Load semua asset
+        async function loadAllAssets() {
+            await Promise.all([
+                loadImage(ASSETS_PATH + 'granger.png', grangerImage),
+                loadImage(ASSETS_PATH + 'granger_run.png', grangerRunImage),
+                loadImage(ASSETS_PATH + 'granger_ult.png', grangerUltImage),
+                loadImage(ASSETS_PATH + 'enemy.png', enemyImage),
+                loadImage(ASSETS_PATH + 'bullet.png', bulletImage),
+                loadImage(ASSETS_PATH + 'ult_bullet.png', ultBulletImage),
+                loadImage(ASSETS_PATH + 'explosion.png', explosionImage)
+            ]);
+        }
+        
+        // Fallback jika asset belum di-download - menggunakan canvas drawing
+        function createFallbackImages() {
+            const createCanvas = (color, text) => {
+                const c = document.createElement('canvas');
+                c.width = 128; c.height = 128;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = color;
+                ctx.fillRect(0, 0, 128, 128);
+                ctx.fillStyle = 'white';
+                ctx.font = 'bold 20px Arial';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(text, 64, 64);
+                const img = new Image();
+                img.src = c.toDataURL();
+                return img;
+            };
+            
+            if(!grangerImage.src) grangerImage = createCanvas('#2a1a3a', 'G');
+            if(!grangerRunImage.src) grangerRunImage = createCanvas('#3a2a4a', 'GR');
+            if(!grangerUltImage.src) grangerUltImage = createCanvas('#ff4400', 'ULT');
+            if(!enemyImage.src) enemyImage = createCanvas('#8b0000', 'E');
+            if(!bulletImage.src) bulletImage = createCanvas('#ffd700', '•');
+            if(!ultBulletImage.src) ultBulletImage = createCanvas('#ff6600', '★');
+            if(!explosionImage.src) explosionImage = createCanvas('#ffaa00', '💥');
+            
+            imagesLoaded = true;
+            loadCount = totalImages;
+            updateProgress();
+        }
+        
+        // Game configuration
+        const CONFIG = {
+            WORLD_WIDTH: 2500, WORLD_HEIGHT: 2500,
+            GRANGER_SIZE: 85, ENEMY_SIZE: 70, BULLET_SIZE: 22,
+            GRANGER_SPEED: 450, ENEMY_SPEED: 130,
+            BULLET_SPEED: 700, ULT_BULLET_SPEED: 900,
+            PLAYER_MAX_HEALTH: 100, ENEMY_BASE_HEALTH: 35,
+            ENEMY_DAMAGE: 12, BULLET_DAMAGE: 18, ULT_DAMAGE: 35,
+            SPAWN_DELAY: 1.3, MAX_ENEMIES: 10,
+            ULT_COOLDOWN: 8, ULT_DURATION: 3
+        };
+        
+        // Game state
+        let granger = {
+            x: 1250, y: 1250, w: CONFIG.GRANGER_SIZE, h: CONFIG.GRANGER_SIZE,
+            hp: CONFIG.PLAYER_MAX_HEALTH, maxHp: CONFIG.PLAYER_MAX_HEALTH,
+            vx: 0, vy: 0, speed: CONFIG.GRANGER_SPEED, friction: 0.92,
+            direction: "right", attackTimer: 0, ultCooldown: 0,
+            ultActive: false, ultTimer: 0, invincibleTimer: 0,
+            combo: 0, comboTime: 0
+        };
+        
+        let enemies = [], bullets = [], ultBullets = [], effects = [];
+        let score = 0, killCount = 0, gameRunning = false, spawnTimer = 0;
+        let camera = { x: 0, y: 0 };
+        let canvas, ctx, gameLoop;
+        
+        function spawnEnemy() {
+            let x, y;
+            const side = Math.floor(Math.random() * 4);
+            const padding = 100;
+            switch(side) {
+                case 0: x = Math.random() * CONFIG.WORLD_WIDTH; y = -padding; break;
+                case 1: x = Math.random() * CONFIG.WORLD_WIDTH; y = CONFIG.WORLD_HEIGHT + padding; break;
+                case 2: x = -padding; y = Math.random() * CONFIG.WORLD_HEIGHT; break;
+                default: x = CONFIG.WORLD_WIDTH + padding; y = Math.random() * CONFIG.WORLD_HEIGHT; break;
+            }
+            enemies.push({
+                x, y, w: CONFIG.ENEMY_SIZE, h: CONFIG.ENEMY_SIZE,
+                hp: CONFIG.ENEMY_BASE_HEALTH + Math.floor(killCount / 20),
+                maxHp: CONFIG.ENEMY_BASE_HEALTH + Math.floor(killCount / 20),
+                vx: 0, vy: 0, speed: CONFIG.ENEMY_SPEED + Math.floor(killCount / 50)
+            });
+        }
+        
+        function shoot(target) {
+            if(granger.attackTimer > 0) return;
+            granger.attackTimer = 0.25;
+            const dx = (target.x + target.w/2) - (granger.x + granger.w/2);
+            const dy = (target.y + target.h/2) - (granger.y + granger.h/2);
+            const dist = Math.hypot(dx, dy);
+            bullets.push({
+                x: granger.x + granger.w/2 - CONFIG.BULLET_SIZE/2,
+                y: granger.y + granger.h/2 - CONFIG.BULLET_SIZE/2,
+                w: CONFIG.BULLET_SIZE, h: CONFIG.BULLET_SIZE,
+                vx: (dx / dist) * CONFIG.BULLET_SPEED,
+                vy: (dy / dist) * CONFIG.BULLET_SPEED,
+                damage: CONFIG.BULLET_DAMAGE, lifeTime: 2, isUlt: false
+            });
+        }
+        
+        function activateUltimate() {
+            if(granger.ultCooldown > 0) return;
+            granger.ultActive = true;
+            granger.ultTimer = CONFIG.ULT_DURATION;
+            granger.ultCooldown = CONFIG.ULT_COOLDOWN;
+            for(let i = 0; i < 12; i++) {
+                const angle = (Math.PI * 2 / 12) * i;
+                ultBullets.push({
+                    x: granger.x + granger.w/2 - CONFIG.BULLET_SIZE/2,
+                    y: granger.y + granger.h/2 - CONFIG.BULLET_SIZE/2,
+                    w: CONFIG.BULLET_SIZE, h: CONFIG.BULLET_SIZE,
+                    vx: Math.cos(angle) * CONFIG.ULT_BULLET_SPEED,
+                    vy: Math.sin(angle) * CONFIG.ULT_BULLET_SPEED,
+                    damage: CONFIG.ULT_DAMAGE, lifeTime: 1.5, isUlt: true
+                });
+            }
+        }
+        
+        function updateGame(dt) {
+            if(!gameRunning) return;
+            
+            granger.attackTimer = Math.max(0, granger.attackTimer - dt);
+            granger.ultCooldown = Math.max(0, granger.ultCooldown - dt);
+            granger.invincibleTimer = Math.max(0, granger.invincibleTimer - dt);
+            granger.comboTime = Math.max(0, granger.comboTime - dt);
+            if(granger.comboTime <= 0) granger.combo = 0;
+            
+            if(granger.ultActive) {
+                granger.ultTimer -= dt;
+                if(granger.ultTimer <= 0) granger.ultActive = false;
+            }
+            
+            granger.x += granger.vx * dt;
+            granger.y += granger.vy * dt;
+            granger.vx *= granger.friction;
+            granger.vy *= granger.friction;
+            
+            if(Math.abs(granger.vx) > 5) granger.direction = granger.vx > 0 ? "right" : "left";
+            
+            granger.x = Math.max(0, Math.min(granger.x, CONFIG.WORLD_WIDTH - granger.w));
+            granger.y = Math.max(0, Math.min(granger.y, CONFIG.WORLD_HEIGHT - granger.h));
+            
+            // Update enemies
+            for(let e of enemies) {
+                const dx = (granger.x + granger.w/2) - (e.x + e.w/2);
+                const dy = (granger.y + granger.h/2) - (e.y + e.h/2);
+                const dist = Math.hypot(dx, dy);
+                if(dist > 0) {
+                    e.vx = (dx / dist) * e.speed;
+                    e.vy = (dy / dist) * e.speed;
+                }
+                e.x += e.vx * dt;
+                e.y += e.vy * dt;
+            }
+            
+            // Update bullets
+            for(let i = bullets.length-1; i >= 0; i--) {
+                bullets[i].x += bullets[i].vx * dt;
+                bullets[i].y += bullets[i].vy * dt;
+                bullets[i].lifeTime -= dt;
+                if(bullets[i].lifeTime <= 0) bullets.splice(i,1);
+            }
+            
+            for(let i = ultBullets.length-1; i >= 0; i--) {
+                ultBullets[i].x += ultBullets[i].vx * dt;
+                ultBullets[i].y += ultBullets[i].vy * dt;
+                ultBullets[i].lifeTime -= dt;
+                if(ultBullets[i].lifeTime <= 0) ultBullets.splice(i,1);
+            }
+            
+            // Collisions bullets vs enemies
+            for(let i = bullets.length-1; i >= 0; i--) {
+                for(let j = enemies.length-1; j >= 0; j--) {
+                    if(bullets[i].x < enemies[j].x + enemies[j].w && bullets[i].x + bullets[i].w > enemies[j].x &&
+                       bullets[i].y < enemies[j].y + enemies[j].h && bullets[i].y + bullets[i].h > enemies[j].y) {
+                        bullets.splice(i,1);
+                        enemies[j].hp -= CONFIG.BULLET_DAMAGE;
+                        if(enemies[j].hp <= 0) {
+                            enemies.splice(j,1);
+                            score += 10 + granger.combo;
+                            killCount++;
+                            granger.combo++;
+                            granger.comboTime = 2;
+                            document.getElementById('scoreValue').textContent = score;
+                        }
+                        break;
+                    }
+                }
+            }
+            
+            // Ultimate bullets collision
+            for(let i = ultBullets.length-1; i >= 0; i--) {
+                for(let j = enemies.length-1; j >= 0; j--) {
+                    if(ultBullets[i].x < enemies[j].x + enemies[j].w && ultBullets[i].x + ultBullets[i].w > enemies[j].x &&
+                       ultBullets[i].y < enemies[j].y + enemies[j].h && ultBullets[i].y + ultBullets[i].h > enemies[j].y) {
+                        ultBullets.splice(i,1);
+                        enemies[j].hp -= CONFIG.ULT_DAMAGE;
+                        if(enemies[j].hp <= 0) {
+                            enemies.splice(j,1);
+                            score += 10 + granger.combo;
+                            killCount++;
+                            granger.combo += 2;
+                            granger.comboTime = 2;
+                            document.getElementById('scoreValue').textContent = score;
+                        }
+                        break;
+                    }
+                }
+            }
+            
+            // Enemy collision with player
+            for(let e of enemies) {
+                if(granger.x < e.x + e.w && granger.x + granger.w > e.x &&
+                   granger.y < e.y + e.h && granger.y + granger.h > e.y &&
+                   granger.invincibleTimer <= 0) {
+                    granger.hp = Math.max(0, granger.hp - CONFIG.ENEMY_DAMAGE);
+                    granger.invincibleTimer = 0.6;
+                    document.getElementById('healthFill').style.width = (granger.hp / granger.maxHp * 100) + '%';
+                    if(granger.hp <= 0) gameOver();
+                }
+            }
+            
+            // Spawn enemies
+            spawnTimer += dt;
+            if(spawnTimer >= CONFIG.SPAWN_DELAY && enemies.length < CONFIG.MAX_ENEMIES) {
+                spawnTimer = 0;
+                spawnEnemy();
+            }
+            
+            // Camera
+            camera.x = granger.x + granger.w/2 - canvas.width/2;
+            camera.y = granger.y + granger.h/2 - canvas.height/2;
+            camera.x = Math.max(0, Math.min(camera.x, CONFIG.WORLD_WIDTH - canvas.width));
+            camera.y = Math.max(0, Math.min(camera.y, CONFIG.WORLD_HEIGHT - canvas.height));
+            
+            // Combo display
+            const comboEl = document.getElementById('comboDisplay');
+            if(granger.combo > 1) {
+                comboEl.style.opacity = '1';
+                comboEl.textContent = `⚡ COMBO x${granger.combo}`;
+            } else {
+                comboEl.style.opacity = '0';
+            }
+            
+            // Ultimate cooldown display
+            const ultIcon = document.getElementById('skillUlt');
+            let cdDiv = ultIcon.querySelector('.skill-cooldown');
+            if(!cdDiv) {
+                cdDiv = document.createElement('div');
+                cdDiv.className = 'skill-cooldown';
+                ultIcon.appendChild(cdDiv);
+            }
+            const cdPercent = (granger.ultCooldown / CONFIG.ULT_COOLDOWN) * 100;
+            cdDiv.style.height = cdPercent + '%';
+        }
+        
+        function draw() {
+            if(!ctx) return;
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.fillStyle = '#0a0a1a';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            if(!gameRunning) return;
+            
+            // Draw enemies
+            for(let e of enemies) {
+                const ex = e.x - camera.x;
+                const ey = e.y - camera.y;
+                if(enemyImage.complete) ctx.drawImage(enemyImage, ex, ey, e.w, e.h);
+                else ctx.fillStyle = '#8b0000', ctx.fillRect(ex, ey, e.w, e.h);
+                
+                // HP bar
+                ctx.fillStyle = '#ff0000';
+                ctx.fillRect(ex, ey - 8, e.w * (e.hp / e.maxHp), 5);
+            }
+            
+            // Draw bullets
+            for(let b of bullets) {
+                const bx = b.x - camera.x, by = b.y - camera.y;
+                if(bulletImage.complete) ctx.drawImage(bulletImage, bx, by, b.w, b.h);
+                else ctx.fillStyle = '#ffd700', ctx.fillRect(bx, by, b.w, b.h);
+            }
+            
+            // Draw ultimate bullets
+            for(let b of ultBullets) {
+                const bx = b.x - camera.x, by = b.y - camera.y;
+                if(ultBulletImage.complete) ctx.drawImage(ultBulletImage, bx, by, b.w, b.h);
+                else ctx.fillStyle = '#ff6600', ctx.fillRect(bx, by, b.w, b.h);
+            }
+            
+            // Draw Granger
+            const px = granger.x - camera.x;
+            const py = granger.y - camera.y;
+            let img = grangerImage;
+            if(granger.ultActive && grangerUltImage.complete) img = grangerUltImage;
+            else if((Math.abs(granger.vx) > 50) && grangerRunImage.complete) img = grangerRunImage;
+            
+            ctx.save();
+            if(granger.direction === "left") {
+                ctx.translate(px + granger.w, py);
+                ctx.scale(-1, 1);
+                ctx.drawImage(img, 0, 0, granger.w, granger.h);
+            } else {
+                ctx.drawImage(img, px, py, granger.w, granger.h);
+            }
+            ctx.restore();
+        }
+        
+        function gameOver() {
+            gameRunning = false;
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('gameoverPanel').classList.add('active');
+            document.getElementById('hud').style.display = 'none';
+        }
+        
+        function startGame() {
+            gameRunning = true;
+            score = 0;
+            killCount = 0;
+            enemies = [];
+            bullets = [];
+            ultBullets = [];
+            spawnTimer = 0;
+            granger = {
+                x: CONFIG.WORLD_WIDTH/2, y: CONFIG.WORLD_HEIGHT/2,
+                w: CONFIG.GRANGER_SIZE, h: CONFIG.GRANGER_SIZE,
+                hp: CONFIG.PLAYER_MAX_HEALTH, maxHp: CONFIG.PLAYER_MAX_HEALTH,
+                vx: 0, vy: 0, speed: CONFIG.GRANGER_SPEED, friction: 0.92,
+                direction: "right", attackTimer: 0, ultCooldown: 0,
+                ultActive: false, ultTimer: 0, invincibleTimer: 0,
+                combo: 0, comboTime: 0
+            };
+            for(let i = 0; i < 4; i++) spawnEnemy();
+            document.getElementById('scoreValue').textContent = '0';
+            document.getElementById('healthFill').style.width = '100%';
+            document.getElementById('hud').style.display = 'flex';
+            document.getElementById('gameoverPanel').classList.remove('active');
+        }
+        
+        // Initialize
+        canvas = document.getElementById('gameCanvas');
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        ctx = canvas.getContext('2d');
+        
+        // Event handlers
+        canvas.addEventListener('pointerdown', (e) => {
+            if(!gameRunning) return;
+            const rect = canvas.getBoundingClientRect();
+            const tapX = (e.clientX - rect.left) * (canvas.width / rect.width);
+            const tapY = (e.clientY - rect.top) * (canvas.height / rect.height);
+            
+            let hitEnemy = null;
+            for(let enemy of enemies) {
+                const ex = enemy.x - camera.x;
+                const ey = enemy.y - camera.y;
+                if(tapX >= ex && tapX <= ex + enemy.w && tapY >= ey && tapY <= ey + enemy.h) {
+                    hitEnemy = enemy;
+                    break;
+                }
+            }
+            
+            if(hitEnemy) {
+                shoot(hitEnemy);
+            } else {
+                const worldX = tapX + camera.x;
+                const worldY = tapY + camera.y;
+                const dx = worldX - (granger.x + granger.w/2);
+                const dy = worldY - (granger.y + granger.h/2);
+                const dist = Math.hypot(dx, dy);
+                if(dist > 0) {
+                    granger.vx = (dx / dist) * granger.speed;
+                    granger.vy = (dy / dist) * granger.speed;
+                }
+            }
+        });
+        
+        document.getElementById('skillUlt').onclick = (e) => {
+            e.stopPropagation();
+            if(gameRunning && granger.ultCooldown <= 0) activateUltimate();
+        };
+        
+        document.getElementById('startGameBtn').onclick = () => {
+            document.getElementById('menuPanel').style.display = 'none';
+            startGame();
+        };
+        
+        document.getElementById('howToPlayBtn').onclick = () => {
+            alert('⚡ GRANGER - DEATH SONATA ⚡\n\nTAP ON ENEMY = Shoot\nTAP ANYWHERE ELSE = Move\nTAP 💀 = Ultimate (8s cooldown)\nBuild COMBO for more points!');
+        };
+        
+        document.getElementById('restartBtn').onclick = () => {
+            document.getElementById('gameoverPanel').classList.remove('active');
+            startGame();
+        };
+        
+        document.getElementById('menuBtn').onclick = () => {
+            document.getElementById('gameoverPanel').classList.remove('active');
+            gameRunning = false;
+            document.getElementById('menuPanel').style.display = 'flex';
+        };
+        
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        });
+        
+        // Start loading assets
+        loadAllAssets().catch(() => createFallbackImages());
+        
+        // Game loop
+        let lastTime = performance.now();
+        function loop() {
+            const now = performance.now();
+            let dt = Math.min(0.033, (now - lastTime) / 1000);
+            lastTime = now;
+            updateGame(dt);
+            draw();
+            requestAnimationFrame(loop);
+        }
+        loop();
+    </script>
+</body>
+</html>
